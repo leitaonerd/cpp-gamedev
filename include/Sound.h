@@ -1,10 +1,11 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <SDL3_mixer/SDL_mixer.h>
 
 class Sound {
 private:
-    MIX_Audio* audio;
+    std::shared_ptr<MIX_Audio> audio;
     MIX_Track* track;
 
 public:

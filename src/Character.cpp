@@ -5,6 +5,7 @@
 #include "Animator.h"
 #include "Animation.h"
 #include "Game.h"
+#include "Camera.h"
 #include "Collider.h"
 #include "Bullet.h"
 #include "Zombie.h"
@@ -35,20 +36,25 @@ Character::Character(GameObject& associated, std::string sprite)
 }
 
 Character::~Character() {
-    player = nullptr;
+    if (player == this) {
+        player = nullptr;
+    }
+    if (Camera::focus == &associated) {
+        Camera::Unfollow();
+    }
 }
 
 void Character::Start() {
-    std::weak_ptr<GameObject> charWeak = Game::GetInstance().GetState().GetObjectPtr(&associated);
+    std::weak_ptr<GameObject> charWeak = Game::GetInstance().GetCurrentState().GetObjectPtr(&associated);
 
     //cria a arma passando a referência válida do Character
     GameObject* gunObj = new GameObject();
     Gun* gunComp = new Gun(*gunObj, charWeak);
     gunObj->AddComponent(gunComp);
-    Game::GetInstance().GetState().AddObject(gunObj);
+    Game::GetInstance().GetCurrentState().AddObject(gunObj);
 
     //guarda a referência fraca da arma
-    std::weak_ptr<GameObject> gunWeak = Game::GetInstance().GetState().GetObjectPtr(gunObj);
+    std::weak_ptr<GameObject> gunWeak = Game::GetInstance().GetCurrentState().GetObjectPtr(gunObj);
     gun = gunWeak;
 }
 
@@ -101,6 +107,18 @@ void Character::Update(float dt) {
     // aplica movimento
     associated.box.x += speed.x * dt;
     associated.box.y += speed.y * dt;
+
+    // limita o movimento dentro do retângulo do mapa (640, 512, 1280, 1536)
+    if (associated.box.x < 640.0f) {
+        associated.box.x = 640.0f;
+    } else if (associated.box.x + associated.box.w > 1920.0f) {
+        associated.box.x = 1920.0f - associated.box.w;
+    }
+    if (associated.box.y < 512.0f) {
+        associated.box.y = 512.0f;
+    } else if (associated.box.y + associated.box.h > 2048.0f) {
+        associated.box.y = 2048.0f - associated.box.h;
+    }
 
     // atrito para desacelerar suavemente
     speed.x *= 0.90f;

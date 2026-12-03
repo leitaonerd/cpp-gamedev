@@ -5,6 +5,7 @@
 #include "SpriteRenderer.h"
 #include "Animator.h"
 #include "Collider.h"
+#include <algorithm>
 
 int AIController::npcCounter = 0;
 
@@ -104,7 +105,7 @@ void AIController::Update(float dt) {
             
             Bullet* bullet = new Bullet(*bulletObj, angle, 300.0f, 10, 800.0f, true);
             bulletObj->AddComponent(bullet);
-            Game::GetInstance().GetState().AddObject(bulletObj);
+            Game::GetInstance().GetCurrentState().AddObject(bulletObj);
 
             restTimer.Restart();
             state = RESTING;
@@ -114,6 +115,8 @@ void AIController::Update(float dt) {
             float speed = 150.0f * dt; 
             associated.box.x += dir.x * speed;
             associated.box.y += dir.y * speed;
+            associated.box.x = std::clamp(associated.box.x, 640.0f, 1920.0f - associated.box.w);
+            associated.box.y = std::clamp(associated.box.y, 512.0f, 2048.0f - associated.box.h);
 
             if (dir.x < -0.1f) {
                 facingLeft = true;

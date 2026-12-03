@@ -15,9 +15,6 @@ Sprite::Sprite(std::string file, int frameCountW, int frameCountH) : texture(nul
 }
 
 Sprite::~Sprite(){
-    if(texture){
-        //SDL_DestroyTexture(texture);
-    }
 }
 
 void Sprite::Open(std::string file){
@@ -29,7 +26,7 @@ void Sprite::Open(std::string file){
 
     //SDL_QueryTexture foi substituído por obter as propriedades via float
     float fWidth, fHeight;
-    SDL_GetTextureSize(texture, &fWidth, &fHeight);
+    SDL_GetTextureSize(texture.get(), &fWidth, &fHeight);
     width = static_cast<int>(fWidth);
     height = static_cast<int>(fHeight);
 
@@ -55,7 +52,7 @@ void Sprite::Render(float x, float y, float w, float h, double angle){
 
     
         SDL_FRect dstRect = { renderX, renderY, w, h };
-        SDL_RenderTextureRotated(Game::GetInstance().GetRenderer(), texture, &clipRect, &dstRect, angle, nullptr, flip);
+        SDL_RenderTextureRotated(Game::GetInstance().GetRenderer(), texture.get(), &clipRect, &dstRect, angle, nullptr, flip);
     }
 }
 

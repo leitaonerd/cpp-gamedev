@@ -4,6 +4,7 @@
 #include "Game.h"
 #include "Camera.h"
 #include "AIController.h"
+#include <algorithm>
 #include <cstdlib> // Para rand()
 #include <cmath>
 
@@ -30,14 +31,8 @@ void WaveSpawner::Update(float dt) {
             zombieCooldownTimer.Restart();
             
             GameObject* enemyObj = new GameObject();
-            
-            float randomAngle = (rand() % 360) * (3.14159f / 180.0f);
-            
-            float spawnDistance = 400.0f; 
-            enemyObj->box.x = Camera::pos.x + 600 + (std::cos(randomAngle) * spawnDistance); // 600 é meio da tela
-            enemyObj->box.y = Camera::pos.y + 450 + (std::sin(randomAngle) * spawnDistance); // 450 é meio da tela
 
-            // 30% NPC / 70% zumbi
+            // 30% NPC / 70% zumbi (cria primeiro para obter box.w e box.h)
             if (rand() % 100 < 30) {
                 AIController* npc = new AIController(*enemyObj);
                 enemyObj->AddComponent(npc);
@@ -46,7 +41,32 @@ void WaveSpawner::Update(float dt) {
                 enemyObj->AddComponent(zombie);
             }
 
-            Game::GetInstance().GetState().AddObject(enemyObj);
+            float minX = 640.0f;
+            float maxX = 1920.0f - enemyObj->box.w;
+            float minY = 512.0f;
+            float maxY = 2048.0f - enemyObj->box.h;
+
+            float spawnDistance = 400.0f;
+            float spawnX = 0.0f;
+            float spawnY = 0.0f;
+            bool foundValid = false;
+            for (int attempt = 0; attempt < 32; attempt++) {
+                float randomAngle = (rand() % 360) * (3.14159f / 180.0f);
+                spawnX = Camera::pos.x + 600.0f + (std::cos(randomAngle) * spawnDistance); // 600 é meio da tela
+                spawnY = Camera::pos.y + 450.0f + (std::sin(randomAngle) * spawnDistance); // 450 é meio da tela
+                if (spawnX >= minX && spawnX <= maxX && spawnY >= minY && spawnY <= maxY) {
+                    foundValid = true;
+                    break;
+                }
+            }
+            if (!foundValid) {
+                spawnX = std::clamp(spawnX, minX, maxX);
+                spawnY = std::clamp(spawnY, minY, maxY);
+            }
+            enemyObj->box.x = spawnX;
+            enemyObj->box.y = spawnY;
+
+            Game::GetInstance().GetCurrentState().AddObject(enemyObj);
             
             zombieCounter++;
         }

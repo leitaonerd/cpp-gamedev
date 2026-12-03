@@ -12,8 +12,8 @@ Gun::Gun(GameObject& associated, std::weak_ptr<GameObject> character)
     SpriteRenderer* renderer = new SpriteRenderer(associated, "assets/img/Gun.png", 3, 2);
     associated.AddComponent(renderer);
 
-    shotSound.Open("assets/audio/BGM.wav");
-    reloadSound.Open("assets/audio/BGM.wav");
+    shotSound.Open("assets/audio/Range.wav");
+    reloadSound.Open("assets/audio/PumpAction.mp3");
 }
 
 void Gun::Update(float dt) {
@@ -107,7 +107,7 @@ void Gun::Shoot(Vec2 target) {
     Bullet* bullet = new Bullet(*bulletObj, angle, speed, damage, maxDistance, false);
     bulletObj->AddComponent(bullet);
 
-    Game::GetInstance().GetState().AddObject(bulletObj);
+    Game::GetInstance().GetCurrentState().AddObject(bulletObj);
 
     // entra em cooldown
     cooldownState = 1;

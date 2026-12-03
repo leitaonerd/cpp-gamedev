@@ -24,7 +24,7 @@ void PlayerController::Update(float dt) {
         characterComp->Issue(Command(Command::MOVE, moveDir.x, moveDir.y));
     }
 
-    if (input.KeyPress(SDLK_F)) {
+    if (input.MousePress(LEFT_MOUSE_BUTTON) || input.KeyPress(SDLK_F)) {
         Vec2 target(input.GetMouseX(), input.GetMouseY());
         target.x += Camera::pos.x;
         target.y += Camera::pos.y;

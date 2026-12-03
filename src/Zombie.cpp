@@ -6,6 +6,7 @@
 #include "Collider.h"
 #include "Bullet.h"
 #include "Character.h"
+#include <algorithm>
 
 int Zombie::zombieCount = 0;
 
@@ -59,7 +60,7 @@ void Zombie::NotifyCollision(GameObject& other) {
     if (isDead) return;
 
     Bullet* hitBullet = other.GetComponent<Bullet>();
-    if (hitBullet != nullptr) {
+    if (hitBullet != nullptr && !hitBullet->targetsPlayer) {
         Damage(hitBullet->GetDamage());
     }
 }
@@ -82,6 +83,8 @@ void Zombie::Update(float dt) {
         
         associated.box.x += dir.x * speed;
         associated.box.y += dir.y * speed;
+        associated.box.x = std::clamp(associated.box.x, 640.0f, 1920.0f - associated.box.w);
+        associated.box.y = std::clamp(associated.box.y, 512.0f, 2048.0f - associated.box.h);
 
         if (dir.x < -0.1f) {
             facingLeft = true;

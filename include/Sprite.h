@@ -1,11 +1,12 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <SDL3/SDL.h>
 #include "Vec2.h"
 
 class Sprite{
     private:
-        SDL_Texture* texture;
+        std::shared_ptr<SDL_Texture> texture;
         float width;
         float height;
         SDL_FRect clipRect;

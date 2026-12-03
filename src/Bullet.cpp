@@ -3,6 +3,7 @@
 #include "SpriteRenderer.h"
 #include "Collider.h"
 #include "Zombie.h"
+#include "AIController.h"
 #include "Character.h"
 #include <cmath>
 
@@ -33,7 +34,7 @@ void Bullet::Update(float dt) {
 }
 
 void Bullet::NotifyCollision(GameObject& other) {
-    if (other.GetComponent<Zombie>() != nullptr && !targetsPlayer) {
+    if ((other.GetComponent<Zombie>() != nullptr || other.GetComponent<AIController>() != nullptr) && !targetsPlayer) {
         associated.RequestDelete();
     }
     // Se foi atirada pelo NPC e acertou o player

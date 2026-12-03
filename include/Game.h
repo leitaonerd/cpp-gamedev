@@ -1,38 +1,41 @@
 #pragma once
 #include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <string>
+#include <stack>
+#include <memory>
 #include "State.h"
 
 class Game {
     private:
         //Atributos
+        Uint64 frameStart; // Em SDL3, SDL_GetTicks retorna Uint64
+        float dt;
+
         static Game* instance;
 
+        State* storedState;
         SDL_Window* window;
         SDL_Renderer* renderer;
-        State* state;
-
         MIX_Mixer* mixer;
+        std::stack<std::unique_ptr<State>> stateStack;
 
-        float dt;
-        Uint64 frameStart; // Em SDL3, SDL_GetTicks retorna Uint64
         void CalculateDeltaTime();
 
-        //Construtor
-        Game(std::string title, int width, int height);
-
     public:
-        //Destructor
+        //Construtor e Destrutor
+        Game(std::string title, int width, int height);
         ~Game();
 
         //Metodos
-        void Run();
+        static Game& GetInstance();
         SDL_Renderer* GetRenderer();
-        State& GetState();
         MIX_Mixer* GetMixer();
+        State& GetCurrentState();
+
+        void Push(State* state);
+        void Run();
 
         float GetDeltaTime();
-
-        static Game& GetInstance();
 };

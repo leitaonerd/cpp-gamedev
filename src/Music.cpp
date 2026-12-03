@@ -16,9 +16,10 @@ Music::Music(std::string file){
 }
 
 Music::~Music(){
-    if(IsOpen()){
+    if(track){
         Stop(0);
-        if(track) MIX_DestroyTrack(track); 
+        MIX_DestroyTrack(track);
+        track = nullptr;
     }
 }
 
@@ -42,6 +43,12 @@ void Music::Stop(int msToStop){
 }
 
 void Music::Open(std::string file){
+    if(track != nullptr){
+        MIX_StopTrack(track, 0);
+        MIX_DestroyTrack(track);
+        track = nullptr;
+    }
+
     MIX_Mixer* mixer = Game::GetInstance().GetMixer();
 
     audio = Resources::GetAudio(file);
@@ -53,7 +60,7 @@ void Music::Open(std::string file){
 
     //cria uma track no mixer e faz o assign do arquivo de audio pra ela
     track = MIX_CreateTrack(mixer);
-    MIX_SetTrackAudio(track, audio);
+    MIX_SetTrackAudio(track, audio.get());
 }
 
 bool Music::IsOpen() {
