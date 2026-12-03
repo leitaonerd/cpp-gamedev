@@ -46,22 +46,59 @@ void WaveSpawner::Update(float dt) {
             float minY = 512.0f;
             float maxY = 2048.0f - enemyObj->box.h;
 
-            float spawnDistance = 400.0f;
-            float spawnX = 0.0f;
-            float spawnY = 0.0f;
+            float viewLeft = Camera::pos.x;
+            float viewRight = Camera::pos.x + 1200.0f;
+            float viewTop = Camera::pos.y;
+            float viewBottom = Camera::pos.y + 900.0f;
+
+            auto isOutsideView = [&](float x, float y) {
+                return (x + enemyObj->box.w < viewLeft) ||
+                       (x > viewRight) ||
+                       (y + enemyObj->box.h < viewTop) ||
+                       (y > viewBottom);
+            };
+
+            float spawnX = minX;
+            float spawnY = minY;
             bool foundValid = false;
-            for (int attempt = 0; attempt < 32; attempt++) {
+            for (int attempt = 0; attempt < 64; attempt++) {
                 float randomAngle = (rand() % 360) * (3.14159f / 180.0f);
-                spawnX = Camera::pos.x + 600.0f + (std::cos(randomAngle) * spawnDistance); // 600 é meio da tela
-                spawnY = Camera::pos.y + 450.0f + (std::sin(randomAngle) * spawnDistance); // 450 é meio da tela
-                if (spawnX >= minX && spawnX <= maxX && spawnY >= minY && spawnY <= maxY) {
+                float spawnDistance = 520.0f + static_cast<float>(rand() % 281); // 520..800 px (fora da tela)
+                spawnX = (Camera::pos.x + 600.0f) + (std::cos(randomAngle) * spawnDistance) - (enemyObj->box.w * 0.5f);
+                spawnY = (Camera::pos.y + 450.0f) + (std::sin(randomAngle) * spawnDistance) - (enemyObj->box.h * 0.5f);
+                if (spawnX >= minX && spawnX <= maxX &&
+                    spawnY >= minY && spawnY <= maxY &&
+                    isOutsideView(spawnX, spawnY)) {
                     foundValid = true;
                     break;
                 }
             }
             if (!foundValid) {
-                spawnX = std::clamp(spawnX, minX, maxX);
-                spawnY = std::clamp(spawnY, minY, maxY);
+                struct Strip { float x0, x1, y0, y1; };
+                std::vector<Strip> strips;
+                if (minY <= viewTop - enemyObj->box.h - 1.0f) {
+                    strips.push_back({minX, maxX, minY, viewTop - enemyObj->box.h - 1.0f});
+                }
+                if (viewBottom + 1.0f <= maxY) {
+                    strips.push_back({minX, maxX, viewBottom + 1.0f, maxY});
+                }
+                if (minX <= viewLeft - enemyObj->box.w - 1.0f) {
+                    strips.push_back({minX, viewLeft - enemyObj->box.w - 1.0f, minY, maxY});
+                }
+                if (viewRight + 1.0f <= maxX) {
+                    strips.push_back({viewRight + 1.0f, maxX, minY, maxY});
+                }
+
+                if (!strips.empty()) {
+                    const Strip& s = strips[rand() % strips.size()];
+                    float rx = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
+                    float ry = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
+                    spawnX = s.x0 + rx * (s.x1 - s.x0);
+                    spawnY = s.y0 + ry * (s.y1 - s.y0);
+                } else {
+                    spawnX = std::clamp(spawnX, minX, maxX);
+                    spawnY = std::clamp(spawnY, minY, maxY);
+                }
             }
             enemyObj->box.x = spawnX;
             enemyObj->box.y = spawnY;
