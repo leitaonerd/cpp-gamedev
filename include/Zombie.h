@@ -6,15 +6,17 @@
 class Zombie : public Component {
 private:
     int hitpoints;
+    float moveSpeed;
     bool isDead = false;
     bool facingLeft = false;
     Timer deathTimer;
     Sound deathSound;
+    Sound hitSound;
 
 public:
     static int zombieCount;
 
-    Zombie(GameObject& associated);
+    Zombie(GameObject& associated, int hp = 100, float moveSpeed = 80.0f, float scale = 1.0f);
     ~Zombie();
     
     void Damage(int damage);

@@ -9,10 +9,26 @@
 
 int AIController::npcCounter = 0;
 
-AIController::AIController(GameObject& associated) 
-    : Component(associated), state(RESTING), hp(100), isDead(false) {
+AIController::AIController(GameObject& associated,
+                           int hp,
+                           float moveSpeed,
+                           float restDuration,
+                           float bulletSpeed,
+                           int bulletDamage,
+                           float scale)
+    : Component(associated),
+      state(RESTING),
+      hp(hp),
+      moveSpeed(moveSpeed),
+      restDuration(restDuration),
+      bulletSpeed(bulletSpeed),
+      bulletDamage(bulletDamage),
+      isDead(false) {
 
     SpriteRenderer* sprite = new SpriteRenderer(associated, "assets/img/NPC.png", 3, 4);
+    if (scale != 1.0f) {
+        sprite->SetScale(scale, scale);
+    }
     associated.AddComponent(sprite);
 
     Animator* animator = new Animator(associated);
@@ -26,6 +42,7 @@ AIController::AIController(GameObject& associated)
     associated.AddComponent(new Collider(associated));
 
     deathSound.Open("assets/audio/Dead.wav");
+    hitSound.Open("assets/audio/Hit1.wav");
     
     npcCounter++;
 }
@@ -35,8 +52,8 @@ AIController::~AIController() {
 }
 
 void AIController::Damage(int damage) {
-    hp -= damage;
     if (isDead) return;
+    hp -= damage;
 
     if (hp <= 0) {
         isDead = true;
@@ -51,6 +68,8 @@ void AIController::Damage(int damage) {
         if (collider != nullptr) {
             associated.RemoveComponent(collider);
         }
+    } else {
+        hitSound.Play(1);
     }
 }
 
@@ -78,7 +97,7 @@ void AIController::Update(float dt) {
 
     if (state == RESTING) {
         restTimer.Update(dt);
-        if (restTimer.Get() >= 2.0f) { 
+        if (restTimer.Get() >= restDuration) { 
             destination = Character::player->GetAssociated().box.Center();
             state = MOVING;
         }
@@ -103,7 +122,7 @@ void AIController::Update(float dt) {
             bulletObj->box.x = currentPos.x;
             bulletObj->box.y = currentPos.y;
             
-            Bullet* bullet = new Bullet(*bulletObj, angle, 300.0f, 10, 800.0f, true);
+            Bullet* bullet = new Bullet(*bulletObj, angle, bulletSpeed, bulletDamage, 800.0f, true);
             bulletObj->AddComponent(bullet);
             Game::GetInstance().GetCurrentState().AddObject(bulletObj);
 
@@ -112,7 +131,7 @@ void AIController::Update(float dt) {
         } 
         else {
             Vec2 dir = (destination - currentPos).GetNormalized();
-            float speed = 150.0f * dt; 
+            float speed = moveSpeed * dt; 
             associated.box.x += dir.x * speed;
             associated.box.y += dir.y * speed;
             associated.box.x = std::clamp(associated.box.x, 640.0f, 1920.0f - associated.box.w);

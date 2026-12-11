@@ -10,8 +10,12 @@
 
 int Zombie::zombieCount = 0;
 
-Zombie::Zombie(GameObject& associated) : Component(associated), hitpoints(100) {
+Zombie::Zombie(GameObject& associated, int hp, float moveSpeed, float scale)
+    : Component(associated), hitpoints(hp), moveSpeed(moveSpeed) {
     SpriteRenderer* sprite = new SpriteRenderer(associated, "assets/img/Enemy.png", 3, 2);
+    if (scale != 1.0f) {
+        sprite->SetScale(scale, scale);
+    }
     associated.AddComponent(sprite);
 
     Animator* animator = new Animator(associated);
@@ -25,6 +29,7 @@ Zombie::Zombie(GameObject& associated) : Component(associated), hitpoints(100) {
     associated.AddComponent(new Collider(associated));
 
     deathSound.Open("assets/audio/Dead.wav");
+    hitSound.Open("assets/audio/Hit0.wav");
     zombieCount++;
 }
 
@@ -34,12 +39,12 @@ Zombie::~Zombie() {
 }
 
 void Zombie::Damage(int damage) {
-    hitpoints -= damage;
-
-    if(isDead){
+    if (isDead) {
         return;
     }
-    
+
+    hitpoints -= damage;
+
     if (hitpoints <= 0) {
         isDead = true;
         Animator* animator = associated.GetComponent<Animator>();
@@ -53,6 +58,8 @@ void Zombie::Damage(int damage) {
         if (collider != nullptr) {
             associated.RemoveComponent(collider);
         }
+    } else {
+        hitSound.Play(1);
     }
 }
 
@@ -79,7 +86,7 @@ void Zombie::Update(float dt) {
         Vec2 currentPos = associated.box.Center();
         
         Vec2 dir = (playerPos - currentPos).GetNormalized();
-        float speed = 80.0f * dt;
+        float speed = moveSpeed * dt;
         
         associated.box.x += dir.x * speed;
         associated.box.y += dir.y * speed;

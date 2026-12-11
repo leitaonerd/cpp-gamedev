@@ -27,6 +27,7 @@ public:
     void SetStyle(TextStyle style);
     void SetFontFile(std::string fontFile);
     void SetFontSize(int fontSize);
+    void SetCameraFollower(bool follow);
 
 private:
     void RemakeTexture();
@@ -43,4 +44,5 @@ private:
     Timer blinkTimer;
     float blinkPeriod;
     bool showText;
+    bool cameraFollower;
 };

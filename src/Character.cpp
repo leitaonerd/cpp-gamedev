@@ -160,3 +160,16 @@ void Character::NotifyCollision(GameObject& other) {
         damageCooldown.Restart();
     }
 }
+
+int Character::GetHp() const {
+    return hp < 0 ? 0 : hp;
+}
+
+void Character::Heal(int amount) {
+    if (hp > 0) {
+        hp += amount;
+        if (hp > 100) {
+            hp = 100;
+        }
+    }
+}

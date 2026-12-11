@@ -4,20 +4,104 @@
 #include "Game.h"
 #include "Camera.h"
 #include "AIController.h"
+#include "Character.h"
+#include "Text.h"
 #include <algorithm>
-#include <cstdlib> // Para rand()
+#include <cstdlib>
 #include <cmath>
 
-WaveSpawner::WaveSpawner(GameObject& associated) 
-    : Component(associated), zombieCounter(0), currentWave(0) {
-    
-    waves.push_back(Wave(3, 2.0f)); // Wave 0: 3 zumbis, 1 a cada 2 seg
-    waves.push_back(Wave(5, 1.5f)); // Wave 1: 5 zumbis, 1 a cada 1.5 seg
-    waves.push_back(Wave(10, 1.0f)); // Wave 2: 10 zumbis, 1 a cada 1 seg
+WaveSpawner::WaveSpawner(GameObject& associated)
+    : Component(associated), zombieCounter(0), currentWave(0), bannerActive(false) {
+    // 5 waves com progressão de dificuldade, novos arquétipos e chefe final
+    waves.push_back(Wave("WAVE 1 - O COME\xC3\x87O",        4,  1.80f,  0,  0, 25,  0, false));
+    waves.push_back(Wave("WAVE 2 - CORRIDA DOS MORTOS",  7,  1.40f, 45,  0, 25,  0, false));
+    waves.push_back(Wave("WAVE 3 - EMBOSCADA",           9,  1.20f, 25, 25, 35,  0, false));
+    waves.push_back(Wave("WAVE 4 - HORDA IMPLAC\xC3\x81VEL", 12, 0.95f, 30, 25, 20, 20, false));
+    waves.push_back(Wave("WAVE 5 - CHEFE FINAL!",       14,  0.85f, 30, 25, 15, 30, true));
+}
+
+void WaveSpawner::Start() {
+    GameObject* hud = new GameObject();
+    Text* hudText = new Text(
+        *hud,
+        "assets/font/neodgm.ttf",
+        24,
+        Text::SHADED,
+        "WAVE 1/5  |  HP: 100",
+        SDL_Color{255, 255, 255, 255}
+    );
+    hudText->SetCameraFollower(true);
+    hud->AddComponent(hudText);
+    hud->box.x = 24.0f;
+    hud->box.y = 20.0f;
+    hudObj = Game::GetInstance().GetCurrentState().AddObject(hud);
+
+    GameObject* banner = new GameObject();
+    Text* bannerText = new Text(
+        *banner,
+        "assets/font/neodgm.ttf",
+        32,
+        Text::SHADED,
+        "",
+        SDL_Color{255, 220, 80, 255}
+    );
+    bannerText->SetCameraFollower(true);
+    banner->AddComponent(bannerText);
+    bannerObj = Game::GetInstance().GetCurrentState().AddObject(banner);
+
+    if (!waves.empty()) {
+        ShowWaveBanner(waves[0].title);
+    }
+    UpdateHud();
+}
+
+void WaveSpawner::ShowWaveBanner(const std::string& text) {
+    if (auto b = bannerObj.lock()) {
+        Text* bannerText = b->GetComponent<Text>();
+        if (bannerText) {
+            bannerText->SetText(text);
+            b->box.x = 600.0f - b->box.w * 0.5f;
+            b->box.y = 76.0f;
+            bannerTimer.Restart();
+            bannerActive = true;
+        }
+    }
+}
+
+void WaveSpawner::UpdateHud() {
+    int hp = (Character::player != nullptr) ? Character::player->GetHp() : 0;
+    int displayWave = std::min(currentWave + 1, static_cast<int>(waves.size()));
+    std::string hudStr = "WAVE " + std::to_string(displayWave) + "/" + std::to_string(waves.size()) +
+                         "  |  HP: " + std::to_string(hp);
+
+    if (hudStr != lastHudText) {
+        lastHudText = hudStr;
+        if (auto h = hudObj.lock()) {
+            Text* hudText = h->GetComponent<Text>();
+            if (hudText) {
+                hudText->SetText(hudStr);
+            }
+        }
+    }
 }
 
 void WaveSpawner::Update(float dt) {
-    if (currentWave >= waves.size()) {
+    UpdateHud();
+
+    if (bannerActive) {
+        bannerTimer.Update(dt);
+        if (bannerTimer.Get() >= 2.8f) {
+            bannerActive = false;
+            if (auto b = bannerObj.lock()) {
+                Text* bannerText = b->GetComponent<Text>();
+                if (bannerText) {
+                    bannerText->SetText("");
+                }
+            }
+        }
+    }
+
+    if (currentWave >= static_cast<int>(waves.size())) {
         associated.RequestDelete();
         return;
     }
@@ -29,16 +113,41 @@ void WaveSpawner::Update(float dt) {
     if (zombieCounter < wave.zombies) {
         if (zombieCooldownTimer.Get() >= wave.cooldown) {
             zombieCooldownTimer.Restart();
-            
+
             GameObject* enemyObj = new GameObject();
 
-            // 30% NPC / 70% zumbi (cria primeiro para obter box.w e box.h)
-            if (rand() % 100 < 30) {
-                AIController* npc = new AIController(*enemyObj);
-                enemyObj->AddComponent(npc);
+            // Primeiro inimigo da wave de chefe é o Zumbi Chefe Gigante
+            if (wave.hasBoss && zombieCounter == 0) {
+                Zombie* boss = new Zombie(*enemyObj, 600, 65.0f, 1.9f);
+                enemyObj->AddComponent(boss);
             } else {
-                Zombie* zombie = new Zombie(*enemyObj);
-                enemyObj->AddComponent(zombie);
+                int roll = rand() % 100;
+                int t1 = wave.eliteNpcChance;
+                int t2 = t1 + wave.npcChance;
+                int t3 = t2 + wave.bruteChance;
+                int t4 = t3 + wave.runnerChance;
+
+                if (roll < t1) {
+                    // NPC Elite: mais vida, mais rápido, atira com menos pausa e tiro veloz
+                    AIController* elite = new AIController(*enemyObj, 200, 175.0f, 1.35f, 380.0f, 15, 1.2f);
+                    enemyObj->AddComponent(elite);
+                } else if (roll < t2) {
+                    // NPC Comum
+                    AIController* npc = new AIController(*enemyObj);
+                    enemyObj->AddComponent(npc);
+                } else if (roll < t3) {
+                    // Zumbi Brutamontes (Tanque): maior, lento e resistente (3 tiros)
+                    Zombie* brute = new Zombie(*enemyObj, 300, 55.0f, 1.45f);
+                    enemyObj->AddComponent(brute);
+                } else if (roll < t4) {
+                    // Zumbi Corredor: menor e bem mais rápido
+                    Zombie* runner = new Zombie(*enemyObj, 100, 135.0f, 0.85f);
+                    enemyObj->AddComponent(runner);
+                } else {
+                    // Zumbi Comum
+                    Zombie* zombie = new Zombie(*enemyObj);
+                    enemyObj->AddComponent(zombie);
+                }
             }
 
             float minX = 640.0f;
@@ -104,14 +213,21 @@ void WaveSpawner::Update(float dt) {
             enemyObj->box.y = spawnY;
 
             Game::GetInstance().GetCurrentState().AddObject(enemyObj);
-            
+
             zombieCounter++;
         }
-    } 
-    else if (Zombie::zombieCount == 0 && AIController::npcCounter == 0) {
+    } else if (Zombie::zombieCount == 0 && AIController::npcCounter == 0) {
         currentWave++;
         zombieCounter = 0;
+
+        if (currentWave < static_cast<int>(waves.size())) {
+            if (Character::player != nullptr) {
+                Character::player->Heal(25);
+            }
+            ShowWaveBanner(waves[currentWave].title + " (+25 HP)");
+            UpdateHud();
+        }
     }
 }
 
-void WaveSpawner::Render() { }
+void WaveSpawner::Render() {}

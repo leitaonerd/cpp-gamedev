@@ -21,7 +21,8 @@ Text::Text(GameObject& associated,
       fontSize(fontSize),
       color(color),
       blinkPeriod(blinkPeriod),
-      showText(true) {
+      showText(true),
+      cameraFollower(false) {
     RemakeTexture();
 }
 
@@ -46,8 +47,8 @@ void Text::Render() {
     if (texture != nullptr && showText) {
         SDL_FRect clipRect = {0.0f, 0.0f, associated.box.w, associated.box.h};
         SDL_FRect dstRect = {
-            associated.box.x - Camera::pos.x,
-            associated.box.y - Camera::pos.y,
+            associated.box.x - (cameraFollower ? 0.0f : Camera::pos.x),
+            associated.box.y - (cameraFollower ? 0.0f : Camera::pos.y),
             associated.box.w,
             associated.box.h
         };
@@ -61,6 +62,10 @@ void Text::Render() {
             SDL_FLIP_NONE
         );
     }
+}
+
+void Text::SetCameraFollower(bool follow) {
+    cameraFollower = follow;
 }
 
 void Text::SetText(std::string text) {

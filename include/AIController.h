@@ -12,15 +12,26 @@ private:
     Vec2 destination;
 
     int hp;
+    float moveSpeed;
+    float restDuration;
+    float bulletSpeed;
+    int bulletDamage;
     bool isDead;
     bool facingLeft = false;
     Timer deathTimer;
     Sound deathSound;
+    Sound hitSound;
 
 public:
     static int npcCounter; 
 
-    AIController(GameObject& associated);
+    AIController(GameObject& associated,
+                 int hp = 100,
+                 float moveSpeed = 150.0f,
+                 float restDuration = 2.0f,
+                 float bulletSpeed = 300.0f,
+                 int bulletDamage = 10,
+                 float scale = 1.0f);
     ~AIController();
 
     void Update(float dt) override;

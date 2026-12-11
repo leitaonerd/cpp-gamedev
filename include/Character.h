@@ -27,4 +27,6 @@ public:
     void Render() override;
     void Issue(Command task);
     void NotifyCollision(GameObject& other) override;
+    int GetHp() const;
+    void Heal(int amount);
 };

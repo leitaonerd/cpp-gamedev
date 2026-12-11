@@ -73,8 +73,13 @@ void StageState::LoadAssets() {
 
     Resources::GetAudio("assets/audio/BGM.wav");
     Resources::GetAudio("assets/audio/Dead.wav");
+    Resources::GetAudio("assets/audio/Hit0.wav");
+    Resources::GetAudio("assets/audio/Hit1.wav");
     Resources::GetAudio("assets/audio/Range.wav");
     Resources::GetAudio("assets/audio/PumpAction.mp3");
+
+    Resources::GetFont("assets/font/neodgm.ttf", 24);
+    Resources::GetFont("assets/font/neodgm.ttf", 32);
 }
 
 void StageState::Start() {

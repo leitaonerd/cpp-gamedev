@@ -62,8 +62,8 @@ void Sprite::SetFrameCount(int frameCountW, int frameCountH){
 }
 
 void Sprite::SetFrame(int frame) {
-    int frameW = GetWidth();
-    int frameH = GetHeight();
+    int frameW = static_cast<int>(width / frameCountW);
+    int frameH = static_cast<int>(height / frameCountH);
     
     int currentX = (frame % frameCountW) * frameW;
     int currentY = (frame / frameCountW) * frameH;
